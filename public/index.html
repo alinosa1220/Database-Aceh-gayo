@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Database TPA</title>
+<style>
+:root{--b9:#12355b;--b7:#1d5a96;--y:#f4b942;--g:#2e8b57;--r:#b3261e;--ink:#1c2733;--bg:#fbf8ef}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;background-image:repeating-linear-gradient(transparent 0 31px,rgba(29,90,150,.07) 31px 32px)}
+header{background:linear-gradient(135deg,var(--b9),var(--b7));color:#fff;text-align:center;padding:24px 16px 28px;border-bottom:6px solid var(--y)}
+header h1{margin:0 0 4px;font-size:1.6rem}header p{margin:0;opacity:.9;font-size:.95rem}
+main{max-width:1050px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #d5e2f0;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(18,53,91,.06)}
+h2{margin:0 0 6px;font-size:1.1rem;color:var(--b9)}
+label{display:block;font-weight:600;font-size:.85rem;margin:10px 0 4px;color:var(--b9)}
+input,select{width:100%;padding:10px;font:inherit;border:1.5px solid #c3d3e4;border-radius:8px;background:#fff}
+input:focus,select:focus,button:focus-visible{outline:3px solid rgba(244,185,66,.7);border-color:var(--b7)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+button{font:inherit;font-weight:600;padding:10px 16px;border:0;border-radius:8px;background:var(--b7);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--b7);border:1.5px solid var(--b7)}
+button.del{background:var(--r)}button.sm{padding:5px 10px;font-size:.8rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:#fff;color:var(--b9);border:1.5px solid #c3d3e4}
+.tabs button.on{background:var(--b9);color:#fff;border-color:var(--y)}
+.tabs .out{margin-left:auto}
+.hide{display:none}
+.msg{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;padding:10px 18px;border-radius:8px;color:#fff;max-width:90%}
+.msg.ok{background:var(--g)}.msg.no{background:var(--r)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.bar>*{width:auto}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px}
+th{background:var(--b7);color:#fff;text-align:left;padding:9px;font-size:.85rem}
+td{padding:8px 9px;border-top:1px solid #e3ecf5;font-size:.9rem;vertical-align:top}
+tr:nth-child(even) td{background:#f6f9fd}.nw{white-space:nowrap}
+.ab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #e3ecf5}
+.ab small,td small{display:block;color:#5d6d7e}
+.st{display:flex;gap:6px}
+.st button{background:#fff;color:var(--ink);border:1.5px solid #c3d3e4;padding:7px 10px;font-size:.82rem}
+.st .on{color:#fff;border-color:transparent}
+.st .Hadir.on{background:var(--g)}.st .Izin.on{background:#2b6cb0}.st .Sakit.on{background:#b7791f}.st .Alpa.on{background:var(--r)}
+</style></head><body>
+<header><h1>📚 Database TPA</h1><p>Data santri &amp; absensi · Taman Pendidikan Al-Qur’an</p></header>
+<main>
+<div id="msg" class="msg hide" role="status"></div>
+<div id="login" class="card" style="max-width:360px;margin:30px auto">
+  <h2>Masuk pengurus</h2>
+  <form id="flogin"><label for="pw">Password</label><input type="password" id="pw" required autofocus>
+  <button style="width:100%;margin-top:14px">Masuk</button></form>
+</div>
+<div id="app" class="hide">
+<div class="tabs">
+  <button data-t="santri" class="on">Data Santri</button><button data-t="absen">Absensi</button>
+  <button data-t="rekap">Rekap</button><button class="out alt" id="keluar">Keluar</button>
