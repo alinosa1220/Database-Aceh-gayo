@@ -49,3 +49,118 @@ tr:nth-child(even) td{background:#f6f9fd}.nw{white-space:nowrap}
 <div class="tabs">
   <button data-t="santri" class="on">Data Santri</button><button data-t="absen">Absensi</button>
   <button data-t="rekap">Rekap</button><button class="out alt" id="keluar">Keluar</button>
+</div>
+<div class="card"><div class="g">
+  <div><label for="fq">Cari nama / nomor induk</label><input id="fq" type="search"></div>
+  <div><label for="fk">Kelompok</label><select id="fk"></select></div>
+  <div><label for="fd">Desa</label><select id="fd"></select></div>
+  <div><label for="fl">Kelas</label><select id="fl"></select></div>
+</div><div class="bar"><button class="alt" id="reset" type="button">Reset filter</button><span id="jml"></span></div></div>
+
+<section id="t-santri">
+  <div class="card"><h2 id="jf">Tambah santri</h2>
+  <form id="fs"><input type="hidden" id="sid">
+  <div class="g">
+    <div><label>Nama lengkap *</label><input name="nama" required maxlength="100"></div>
+    <div><label>Nomor induk *</label><input name="induk" required maxlength="30"></div>
+    <div><label>Kelompok *</label><input name="kelompok" list="dk" required maxlength="100"></div>
+    <div><label>Desa *</label><input name="desa" list="dd" required maxlength="100"></div>
+    <div><label>Kelas *</label><input name="kelas" list="dl" required maxlength="100"></div>
+    <div><label>Tempat lahir</label><input name="tempat" maxlength="100"></div>
+    <div><label>Tanggal lahir</label><input name="lahir" type="date"></div>
+    <div><label>Alamat</label><input name="alamat" maxlength="200"></div>
+    <div><label>Nama ayah</label><input name="ayah" maxlength="100"></div>
+    <div><label>Nomor HP ayah</label><input name="hp" type="tel" maxlength="20"></div>
+  </div>
+  <datalist id="dk"></datalist><datalist id="dd"></datalist><datalist id="dl"></datalist>
+  <div class="bar"><button type="submit" id="simpan">Simpan santri</button><button type="button" class="alt hide" id="batal">Batal ubah</button></div>
+  </form></div>
+  <div class="card"><div class="bar"><h2 style="margin:0">Daftar santri</h2><button class="alt" id="unS">Unduh data santri (CSV)</button></div>
+  <div class="tbl"><table><thead><tr><th>No. Induk</th><th>Nama</th><th>Kelompok</th><th>Desa</th><th>Kelas</th><th>TTL</th><th>Alamat</th><th>Ayah</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</section>
+
+<section id="t-absen" class="hide"><div class="card">
+  <h2>Absensi</h2>
+  <div class="bar"><label for="ad" style="margin:0">Tanggal</label><input type="date" id="ad">
+  <button type="button" class="alt" id="semuaHadir">Semua hadir</button><button type="button" id="simpanAbs">Simpan absensi</button></div>
+  <p id="ringkas"></p><div id="absl"></div>
+</div></section>
+
+<section id="t-rekap" class="hide"><div class="card">
+  <h2>Rekap kehadiran</h2>
+  <div class="bar"><label for="rd" style="margin:0">Dari</label><input type="date" id="rd"><label for="rs" style="margin:0">Sampai</label><input type="date" id="rs">
+  <button type="button" id="tampilRekap">Tampilkan</button></div>
+  <div class="bar"><span id="rj"></span><button class="alt" id="unR">Unduh rekap (CSV)</button><button class="alt" id="unD">Unduh detail per tanggal (CSV)</button></div>
+  <div class="tbl"><table><thead><tr><th>Nama</th><th>Kelompok</th><th>Kelas</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th><th>% Hadir</th></tr></thead><tbody id="rb"></tbody></table></div>
+</div></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),ST=['Hadir','Izin','Sakit','Alpa'];
+let pw='',SANTRI=[],ABS={},RNG={},REK=[];
+const hari=()=>new Date(Date.now()+252e5).toISOString().slice(0,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=s=>String(s||'').trim().toLowerCase(),tgl=s=>s?s.split('-').reverse().join('-'):'';
+function pesan(t,ok=true){const m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'no');clearTimeout(pesan.t);pesan.t=setTimeout(()=>m.className='msg hide',4000)}
+async function api(m,p,b){const r=await fetch('/api/'+p,{method:m,headers:{'x-admin-password':pw,'content-type':'application/json'},body:b?JSON.stringify(b):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Gagal');return j}
+function isi(id,f,semua){const m=new Map(),cur=$(id).value;SANTRI.forEach(s=>{if(s[f]&&!m.has(n(s[f])))m.set(n(s[f]),s[f])});
+  const o=[...m].sort((a,b)=>a[1].localeCompare(b[1],'id'));
+  $(id).innerHTML=`<option value="">${semua}</option>`+o.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  $(id).value=m.has(cur)?cur:'';return o.map(x=>x[1])}
+function opsi(){const a=isi('fk','kelompok','Semua kelompok'),b=isi('fd','desa','Semua desa'),c=isi('fl','kelas','Semua kelas');
+  [['dk',a],['dd',b],['dl',c]].forEach(([id,v])=>$(id).innerHTML=v.map(x=>`<option value="${esc(x)}">`).join(''))}
+function lihat(){const k=$('fk').value,d=$('fd').value,l=$('fl').value,q=n($('fq').value);
+  return SANTRI.filter(s=>(!k||n(s.kelompok)===k)&&(!d||n(s.desa)===d)&&(!l||n(s.kelas)===l)&&(!q||n(s.nama).includes(q)||n(s.induk).includes(q)))}
+async function muat(){SANTRI=(await api('GET','santri')).santri.sort((a,b)=>a.nama.localeCompare(b.nama,'id'));opsi();tampil()}
+function tampil(){const L=lihat();$('jml').textContent=`${L.length} dari ${SANTRI.length} santri`;
+  $('tb').innerHTML=L.length?L.map(s=>`<tr><td>${esc(s.induk)}</td><td><b>${esc(s.nama)}</b></td><td>${esc(s.kelompok)}</td><td>${esc(s.desa)}</td><td>${esc(s.kelas)}</td><td>${esc(s.tempat)}${s.tempat&&s.lahir?', ':''}${tgl(s.lahir)}</td><td>${esc(s.alamat)}</td><td>${esc(s.ayah)}<small>${esc(s.hp)}</small></td><td class="nw"><button class="sm" data-e="${esc(s.id)}">Edit</button> <button class="sm del" data-h="${esc(s.id)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="9">Belum ada data santri.</td></tr>';
+  absen();rekap()}
+function absen(){const L=lihat(),c={Hadir:0,Izin:0,Sakit:0,Alpa:0,Belum:0};
+  $('absl').innerHTML=L.map(s=>{const v=ABS[s.id];c[v||'Belum']++;
+    return `<div class="ab"><div><b>${esc(s.nama)}</b><small>${esc(s.induk)} · ${esc(s.kelompok)} · ${esc(s.kelas)}</small></div><div class="st">${ST.map(x=>`<button type="button" class="${x}${v===x?' on':''}" data-i="${esc(s.id)}" data-s="${x}">${x}</button>`).join('')}</div></div>`}).join('')||'<p>Belum ada santri.</p>';
+  $('ringkas').textContent=`Hadir ${c.Hadir} · Izin ${c.Izin} · Sakit ${c.Sakit} · Alpa ${c.Alpa} · Belum dicatat ${c.Belum}`}
+async function muatAbs(){const t=$('ad').value;if(!t)return;ABS=((await api('GET',`absensi?from=${t}&to=${t}`)).data[t])||{};absen()}
+function rekap(){const tg=Object.keys(RNG).sort(),L=lihat();$('rj').textContent=`${tg.length} pertemuan`;
+  REK=L.map(s=>{const c={Hadir:0,Izin:0,Sakit:0,Alpa:0};tg.forEach(d=>{const v=(RNG[d]||{})[s.id];if(v in c)c[v]++});return{s,c,p:tg.length?Math.round(c.Hadir/tg.length*100):0}});
+  $('rb').innerHTML=REK.length?REK.map(r=>`<tr><td>${esc(r.s.nama)}</td><td>${esc(r.s.kelompok)}</td><td>${esc(r.s.kelas)}</td><td>${r.c.Hadir}</td><td>${r.c.Izin}</td><td>${r.c.Sakit}</td><td>${r.c.Alpa}</td><td>${r.p}%</td></tr>`).join(''):'<tr><td colspan="8">Tidak ada data.</td></tr>'}
+async function muatRekap(){const f=$('rd').value,t=$('rs').value;RNG=(await api('GET',`absensi?from=${f}&to=${t}`)).data;rekap()}
+function tab(t){document.querySelectorAll('.tabs [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  ['santri','absen','rekap'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));
+  if(t==='absen')muatAbs().catch(e=>pesan(e.message,false));if(t==='rekap')muatRekap().catch(e=>pesan(e.message,false))}
+const F=['nama','induk','kelompok','desa','kelas','tempat','lahir','alamat','ayah','hp'];
+function selesaiUbah(){$('fs').reset();$('sid').value='';$('jf').textContent='Tambah santri';$('simpan').textContent='Simpan santri';$('batal').classList.add('hide')}
+$('flogin').onsubmit=async e=>{e.preventDefault();pw=$('pw').value;
+  try{await api('POST','login',{});await muat();$('login').classList.add('hide');$('app').classList.remove('hide');
+    $('ad').value=hari();$('rs').value=hari();$('rd').value=hari().slice(0,8)+'01';muatAbs()}
+  catch(x){pesan(x.message,false)}};
+$('fs').onsubmit=async e=>{e.preventDefault();const b=Object.fromEntries(new FormData($('fs')));b.id=$('sid').value||undefined;
+  try{await api('POST','santri',b);pesan('Data santri tersimpan.');selesaiUbah();await muat()}catch(x){pesan(x.message,false)}};
+$('batal').onclick=selesaiUbah;
+$('tb').onclick=async e=>{const be=e.target.closest('[data-e]'),bh=e.target.closest('[data-h]');
+  if(be){const s=SANTRI.find(x=>x.id===be.dataset.e);if(!s)return;F.forEach(k=>$('fs').elements[k].value=s[k]||'');$('sid').value=s.id;
+    $('jf').textContent='Ubah data santri';$('simpan').textContent='Simpan perubahan';$('batal').classList.remove('hide');$('fs').scrollIntoView({behavior:'smooth'})}
+  if(bh){const s=SANTRI.find(x=>x.id===bh.dataset.h);if(s&&confirm(`Hapus data "${s.nama}"? Tidak bisa dibatalkan.`))
+    try{await api('DELETE','santri',{id:s.id});pesan('Data dihapus.');await muat()}catch(x){pesan(x.message,false)}}};
+$('absl').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i,s=b.dataset.s;if(ABS[i]===s)delete ABS[i];else ABS[i]=s;absen()};
+$('semuaHadir').onclick=()=>{lihat().forEach(s=>ABS[s.id]='Hadir');absen()};
+$('simpanAbs').onclick=async()=>{try{await api('PUT','absensi',{tanggal:$('ad').value,data:ABS});pesan('Absensi tersimpan.')}catch(x){pesan(x.message,false)}};
+$('ad').onchange=()=>muatAbs().catch(x=>pesan(x.message,false));
+$('tampilRekap').onclick=()=>muatRekap().catch(x=>pesan(x.message,false));
+['fk','fd','fl'].forEach(i=>$(i).onchange=tampil);$('fq').oninput=tampil;
+$('reset').onclick=()=>{['fk','fd','fl','fq'].forEach(i=>$(i).value='');tampil()};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};
+$('keluar').onclick=()=>location.reload();
+const aman=s=>/^[=+\-@]/.test(s)?"'"+s:s,sel=v=>`"${aman(String(v??'')).replace(/"/g,'""')}"`,
+  tk=v=>v&&/^[0-9A-Za-z\-\/. +]+$/.test(v)?`"=""${v}"""`:sel(v);
+function unduh(nm,head,rows){const csv='\uFEFF'+[head.map(sel).join(','),...rows.map(r=>r.join(','))].join('\r\n');
+  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+  a.href=u;a.download=nm+'-'+hari()+'.csv';a.click();URL.revokeObjectURL(u)}
+$('unS').onclick=()=>unduh('data-santri',['Nomor Induk','Nama Lengkap','Kelompok','Desa','Kelas','Tempat Lahir','Tanggal Lahir','Alamat','Nama Ayah','No. HP Ayah'],
+  lihat().map(s=>[tk(s.induk),sel(s.nama),sel(s.kelompok),sel(s.desa),sel(s.kelas),sel(s.tempat),sel(s.lahir),sel(s.alamat),sel(s.ayah),tk(s.hp)]));
+$('unR').onclick=()=>unduh('rekap-absensi',['Nomor Induk','Nama','Kelompok','Kelas','Hadir','Izin','Sakit','Alpa','% Hadir'],
+  REK.map(r=>[tk(r.s.induk),sel(r.s.nama),sel(r.s.kelompok),sel(r.s.kelas),sel(r.c.Hadir),sel(r.c.Izin),sel(r.c.Sakit),sel(r.c.Alpa),sel(r.p)]));
+$('unD').onclick=()=>{const rows=[];Object.keys(RNG).sort().forEach(d=>lihat().forEach(s=>{const v=(RNG[d]||{})[s.id];
+  if(v)rows.push([sel(d),tk(s.induk),sel(s.nama),sel(s.kelompok),sel(s.desa),sel(s.kelas),sel(v)])}));
+  unduh('absensi-detail',['Tanggal','Nomor Induk','Nama','Kelompok','Desa','Kelas','Status'],rows)};
+</script></body></html>
