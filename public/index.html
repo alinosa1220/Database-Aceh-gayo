@@ -196,3 +196,11 @@ tampil=function(){_tampil();ringkas()};
 tab=function(t){_tab(t);$('t-ringkas').classList.toggle('hide',t!=='ringkas')};
 ['fk','fd','fl'].forEach(i=>$(i).addEventListener('change',ringkas));$('fq').addEventListener('input',ringkas);
 </script>
+<style>.guru .adm{display:none!important}</style>
+<script>
+document.querySelectorAll('[data-t="santri"],[data-t="ringkas"],#t-santri,#t-ringkas').forEach(e=>e.classList.add('adm'));
+const _api=api;
+api=async function(m,p,b){const j=await _api(m,p,b);
+  if(p==='login'){document.body.classList.add(j.role);if(j.role==='guru')tab('absen')}
+  return j};
+</script>
