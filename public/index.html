@@ -164,3 +164,35 @@ $('unD').onclick=()=>{const rows=[];Object.keys(RNG).sort().forEach(d=>lihat().f
   if(v)rows.push([sel(d),tk(s.induk),sel(s.nama),sel(s.kelompok),sel(s.desa),sel(s.kelas),sel(v)])}));
   unduh('absensi-detail',['Tanggal','Nomor Induk','Nama','Kelompok','Desa','Kelas','Status'],rows)};
 </script></body></html>
+<style>
+.kg{border:1px solid #e3ecf5;border-radius:8px;margin-bottom:8px;background:#f8fbff}
+.kg summary{cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;gap:10px}
+.bdg{background:var(--b7);color:#fff;border-radius:20px;padding:1px 10px;font-size:.82rem;white-space:nowrap}
+.kg ul{margin:0;padding:4px 12px 12px 30px}.kg li{padding:3px 0}.kg small{color:#5d6d7e}
+</style>
+<script>
+$('keluar').insertAdjacentHTML('beforebegin','<button data-t="ringkas">Ringkasan</button>');
+$('app').insertAdjacentHTML('beforeend',`<section id="t-ringkas" class="hide">
+<div class="card"><div class="bar"><h2 style="margin:0">Ringkasan jumlah santri</h2><button class="alt" id="unG">Unduh ringkasan (CSV)</button></div><p id="rtot"></p></div>
+<div class="card"><h2 id="rt1">Per desa</h2><div id="rg1"></div></div>
+<div class="card"><h2 id="rt2">Per kelompok</h2><div id="rg2"></div></div>
+<div class="card"><h2 id="rt3">Per kelas</h2><div id="rg3"></div></div></section>`);
+let RING={a:[],b:[],c:[]};
+function grupR(f,idIsi,info){const g=new Map();
+  lihat().forEach(s=>{const k=n(s[f])||'-';if(!g.has(k))g.set(k,{l:String(s[f]||'-').trim(),rows:[]});g.get(k).rows.push(s)});
+  const list=[...g.values()].sort((a,b)=>a.l.localeCompare(b.l,'id'));
+  $(idIsi).innerHTML=list.length?list.map(x=>{const rows=[...x.rows].sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
+    return `<details class="kg"><summary><b>${esc(x.l)}</b><span class="bdg">${rows.length} santri</span></summary><ul>${rows.map(s=>`<li>${esc(s.nama)} <small>· ${info(s).map(esc).join(' · ')}</small></li>`).join('')}</ul></details>`}).join(''):'<p>Belum ada data.</p>';
+  return list}
+function ringkas(){
+  const a=grupR('desa','rg1',s=>[s.induk,s.kelompok,s.kelas]),b=grupR('kelompok','rg2',s=>[s.induk,s.desa,s.kelas]),c=grupR('kelas','rg3',s=>[s.induk,s.desa,s.kelompok]);
+  RING={a,b,c};$('rtot').textContent=`Total ${lihat().length} santri · ${a.length} desa · ${b.length} kelompok · ${c.length} kelas`;
+  $('rt1').textContent=`Per desa (${a.length})`;$('rt2').textContent=`Per kelompok (${b.length})`;$('rt3').textContent=`Per kelas (${c.length})`}
+$('unG').onclick=()=>{const rows=[];
+  [['Desa',RING.a],['Kelompok',RING.b],['Kelas',RING.c]].forEach(([k,l])=>l.forEach(x=>rows.push([sel(k),sel(x.l),sel(x.rows.length),sel(x.rows.map(s=>s.nama).sort((a,b)=>a.localeCompare(b,'id')).join('; '))])));
+  unduh('ringkasan-santri',['Kategori','Nama','Jumlah','Daftar santri'],rows)};
+const _tampil=tampil,_tab=tab;
+tampil=function(){_tampil();ringkas()};
+tab=function(t){_tab(t);$('t-ringkas').classList.toggle('hide',t!=='ringkas')};
+['fk','fd','fl'].forEach(i=>$(i).addEventListener('change',ringkas));$('fq').addEventListener('input',ringkas);
+</script>
