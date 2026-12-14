@@ -7,8 +7,10 @@ const STATUS = ["Hadir", "Izin", "Sakit", "Alpa"];
 const TGL = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async (req) => {
-  const pass = Netlify.env.get("ADMIN_PASSWORD");
-  if (!pass || req.headers.get("x-admin-password") !== pass) return json({ error: "Password salah." }, 401);
+  const pass = Netlify.env.get("ADMIN_PASSWORD"), passGuru = Netlify.env.get("GURU_PASSWORD");
+  const kirim = req.headers.get("x-admin-password") || "";
+  const role = pass && kirim === pass ? "admin" : passGuru && kirim === passGuru ? "guru" : null;
+  if (!role) return json({ error: "Password salah." }, 401);
 
   const url = new URL(req.url);
   const path = url.pathname.replace(/^\/api\//, "");
@@ -24,10 +26,17 @@ export default async (req) => {
     return (await Promise.all(blobs.map(async (x) => ({ id: x.key, ...(await S.get(x.key, { type: "json" })) })))).filter((x) => x.nama);
   };
 
-  if (path === "login") return json({ ok: true });
+  if (path === "login") return json({ ok: true, role });
 
   if (path === "santri") {
-    if (req.method === "GET") return json({ santri: await semuaSantri() });
+    if (req.method === "GET") {
+      const semua = await semuaSantri();
+      // Guru hanya melihat data minimal untuk absensi (tanpa alamat, orang tua, tanggal lahir)
+      if (role !== "admin")
+        return json({ santri: semua.map(({ id, nama, induk, kelompok, desa, kelas }) => ({ id, nama, induk, kelompok, desa, kelas })) });
+      return json({ santri: semua });
+    }
+    if (role !== "admin") return json({ error: "Hanya pengurus utama yang boleh mengubah data santri." }, 403);
     if (req.method === "DELETE") { await S.delete(String(b.id || "")); return json({ ok: true }); }
     if (req.method === "POST") {
       const d = {
